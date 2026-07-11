@@ -76,21 +76,124 @@ function makeTokenSprite(label) {
   return sprite;
 }
 
+function makeDialTexture() {
+  const size = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const cx = size / 2, cy = size / 2, r = size * 0.49;
+
+  // Base radial sunburst — warm cream center fading to a slightly deeper
+  // brushed edge, so the face reads as a real dial rather than flat color.
+  const base = ctx.createRadialGradient(cx, cy, r * 0.05, cx, cy, r);
+  base.addColorStop(0, '#f6efe0');
+  base.addColorStop(0.55, '#ede0c8');
+  base.addColorStop(1, '#ddccA8');
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = base;
+  ctx.fill();
+
+  // Fine guilloché-style concentric rings for a machined, premium texture.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+  for (let i = 0; i < 60; i++) {
+    const rad = r * (0.06 + (i / 60) * 0.92);
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(196,92,26,0.05)' : 'rgba(28,26,23,0.035)';
+    ctx.lineWidth = i % 5 === 0 ? 1.4 : 0.7;
+    ctx.stroke();
+  }
+  // Sunburst spokes, very faint, catch the light like a brushed dial.
+  for (let i = 0; i < 120; i++) {
+    const a = (i / 120) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r * 0.08, cy + Math.sin(a) * r * 0.08);
+    ctx.lineTo(cx + Math.cos(a) * r * 0.97, cy + Math.sin(a) * r * 0.97);
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Soft vignette so the outer edge of the dial recedes slightly.
+  const vignette = ctx.createRadialGradient(cx, cy, r * 0.7, cx, cy, r);
+  vignette.addColorStop(0, 'rgba(0,0,0,0)');
+  vignette.addColorStop(1, 'rgba(28,26,23,0.12)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = vignette;
+  ctx.fill();
+
+  // Wordmark, small and restrained, near the 6 o'clock position.
+  ctx.fillStyle = 'rgba(28,26,23,0.5)';
+  ctx.font = '600 22px "Syne", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.save();
+  ctx.translate(cx, cy + r * 0.42);
+  ctx.letterSpacing = '4px';
+  ctx.fillText('TIMETRADE', 0, 0);
+  ctx.restore();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 8;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function makeShadowSprite() {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(20,16,10,0.38)');
+  grad.addColorStop(0.6, 'rgba(20,16,10,0.14)');
+  grad.addColorStop(1, 'rgba(20,16,10,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, opacity: 0.7 })
+  );
+  sprite.scale.set(15, 15, 1);
+  sprite.position.set(-0.6, -0.9, -3.4);
+  return sprite;
+}
+
 function buildClock() {
   const group = new THREE.Group();
 
+  // ── Bezel: two-tone brass outer ring + slender accent groove ──
   const rim = new THREE.Mesh(
-    new THREE.TorusGeometry(6.4, 0.22, 48, 160),
+    new THREE.TorusGeometry(6.4, 0.24, 48, 160),
     new THREE.MeshPhysicalMaterial({
-      color: PALETTE.brass, metalness: 1, roughness: 0.32, clearcoat: 0.4, clearcoatRoughness: 0.3,
+      color: PALETTE.brass, metalness: 1, roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.25,
     })
   );
   group.add(rim);
 
-  const face = new THREE.Mesh(
-    new THREE.CircleGeometry(6.05, 96),
+  const groove = new THREE.Mesh(
+    new THREE.TorusGeometry(6.02, 0.045, 24, 160),
     new THREE.MeshPhysicalMaterial({
-      color: 0xece0cc, roughness: 0.68, metalness: 0.08, clearcoat: 0.05, side: THREE.DoubleSide,
+      color: PALETTE.accent, metalness: 0.85, roughness: 0.3, clearcoat: 0.5,
+    })
+  );
+  groove.position.z = 0.02;
+  group.add(groove);
+
+  // ── Dial: canvas-baked texture instead of flat color for a real premium face ──
+  const dialTexture = makeDialTexture();
+  const face = new THREE.Mesh(
+    new THREE.CircleGeometry(5.9, 128),
+    new THREE.MeshPhysicalMaterial({
+      map: dialTexture, roughness: 0.55, metalness: 0.05, clearcoat: 0.15, side: THREE.DoubleSide,
     })
   );
   face.position.z = -0.3;
@@ -99,60 +202,106 @@ function buildClock() {
   // A slender secondary ring set slightly behind the face, for quiet depth
   // rather than visible "machinery" — just enough parallax to read as alive.
   const innerRing = new THREE.Mesh(
-    new THREE.TorusGeometry(4.6, 0.03, 16, 120),
+    new THREE.TorusGeometry(4.6, 0.025, 16, 120),
     new THREE.MeshPhysicalMaterial({ color: PALETTE.accent2, metalness: 0.9, roughness: 0.3 })
   );
   innerRing.position.z = -0.5;
   group.add(innerRing);
 
+  // ── Hour markers: faceted diamond studs on the quarters, slender tapered
+  // batons on the rest — catches light with real facets instead of flat boxes ──
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
     const isQuarter = i % 3 === 0;
-    const mark = new THREE.Mesh(
-      new THREE.BoxGeometry(isQuarter ? 0.09 : 0.05, isQuarter ? 0.62 : 0.34, 0.04),
-      new THREE.MeshPhysicalMaterial({
-        color: isQuarter ? PALETTE.accent : PALETTE.text,
-        metalness: 0.7, roughness: 0.35,
-      })
-    );
-    const r = 5.35;
-    mark.position.set(Math.sin(a) * r, Math.cos(a) * r, 0.05);
+    const r = 5.2;
+    let mark;
+    if (isQuarter) {
+      mark = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.24, 0),
+        new THREE.MeshPhysicalMaterial({
+          color: PALETTE.accent, metalness: 0.75, roughness: 0.18, clearcoat: 0.7, clearcoatRoughness: 0.15,
+        })
+      );
+      mark.scale.set(1, 1.5, 0.55);
+    } else {
+      mark = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.025, 0.05, 0.5, 8),
+        new THREE.MeshPhysicalMaterial({ color: PALETTE.text, metalness: 0.65, roughness: 0.3 })
+      );
+    }
+    mark.position.set(Math.sin(a) * r, Math.cos(a) * r, 0.08);
     mark.rotation.z = -a;
     group.add(mark);
   }
 
+  // ── Hands: tapered cylinders (wide at the pivot, fine at the tip) so they
+  // catch specular highlights like a real polished blued-steel hand ──
   const hourHand = new THREE.Mesh(
-    new THREE.BoxGeometry(0.16, 2.9, 0.08),
-    new THREE.MeshPhysicalMaterial({ color: PALETTE.text, metalness: 0.6, roughness: 0.35 })
+    new THREE.CylinderGeometry(0.03, 0.15, 3.0, 16),
+    new THREE.MeshPhysicalMaterial({ color: PALETTE.text, metalness: 0.75, roughness: 0.22, clearcoat: 0.4 })
   );
-  hourHand.geometry.translate(0, 1.25, 0);
+  hourHand.geometry.rotateX(Math.PI);
+  hourHand.geometry.translate(0, 1.3, 0);
 
   const minuteHand = new THREE.Mesh(
-    new THREE.BoxGeometry(0.1, 4.3, 0.08),
-    new THREE.MeshPhysicalMaterial({ color: PALETTE.text, metalness: 0.6, roughness: 0.3 })
+    new THREE.CylinderGeometry(0.022, 0.11, 4.4, 16),
+    new THREE.MeshPhysicalMaterial({ color: PALETTE.text, metalness: 0.75, roughness: 0.18, clearcoat: 0.5 })
   );
+  minuteHand.geometry.rotateX(Math.PI);
   minuteHand.geometry.translate(0, 1.9, 0);
   minuteHand.position.z = 0.12;
 
   const secondHand = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.022, 0.022, 4.9, 12),
-    new THREE.MeshPhysicalMaterial({ color: PALETTE.accent, metalness: 0.8, roughness: 0.2 })
+    new THREE.CylinderGeometry(0.016, 0.016, 4.9, 12),
+    new THREE.MeshPhysicalMaterial({ color: PALETTE.accent, metalness: 0.85, roughness: 0.15, clearcoat: 0.6 })
   );
   secondHand.geometry.translate(0, 2.0, 0);
   secondHand.geometry.rotateX(-Math.PI / 2);
   secondHand.position.z = 0.22;
-
-  const pivot = new THREE.Mesh(
-    new THREE.SphereGeometry(0.22, 24, 24),
-    new THREE.MeshPhysicalMaterial({ color: PALETTE.accent, metalness: 0.9, roughness: 0.15 })
+  // Small counterweight tail, like a real chronograph second hand.
+  const secondTail = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.03, 0.03, 0.9, 12),
+    new THREE.MeshPhysicalMaterial({ color: PALETTE.accent, metalness: 0.85, roughness: 0.15 })
   );
-  pivot.position.z = 0.28;
+  secondTail.geometry.translate(0, -0.55, 0);
+  secondTail.geometry.rotateX(-Math.PI / 2);
+  secondTail.position.z = 0.22;
 
-  group.add(hourHand, minuteHand, secondHand, pivot);
+  // ── Jeweled pivot: brass collar + small gem-like accent cap ──
+  const pivotCollar = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 24, 24),
+    new THREE.MeshPhysicalMaterial({ color: PALETTE.brass, metalness: 0.95, roughness: 0.2 })
+  );
+  pivotCollar.position.z = 0.26;
+  const pivotGem = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.11, 0),
+    new THREE.MeshPhysicalMaterial({ color: PALETTE.accent, metalness: 0.6, roughness: 0.1, clearcoat: 0.9 })
+  );
+  pivotGem.position.z = 0.42;
+
+  group.add(hourHand, minuteHand, secondHand, secondTail, pivotCollar, pivotGem);
   group.userData.hourHand = hourHand;
   group.userData.minuteHand = minuteHand;
   group.userData.secondHand = secondHand;
+  group.userData.secondTail = secondTail;
   group.userData.innerRing = innerRing;
+
+  // ── Crystal: a faint domed glass disc in front of everything, using real
+  // transmission so it picks up genuine environment reflections — the detail
+  // that makes it read as "watch glass" instead of a flat illustration ──
+  const crystal = new THREE.Mesh(
+    new THREE.SphereGeometry(9.4, 48, 48, 0, Math.PI * 2, 0, Math.PI * 0.14),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xffffff, transmission: 0.96, roughness: 0.06, thickness: 0.4,
+      ior: 1.5, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.5,
+    })
+  );
+  crystal.rotation.x = Math.PI;
+  crystal.position.z = 0.65;
+  group.add(crystal);
+
+  // ── Contact shadow: soft blurred ellipse behind/below the clock to ground it ──
+  group.add(makeShadowSprite());
 
   return group;
 }
@@ -254,7 +403,7 @@ export default function SceneBackground() {
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     const bloom = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight), 0.18, 0.55, 0.9
+      new THREE.Vector2(window.innerWidth, window.innerHeight), 0.24, 0.6, 0.88
     );
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
@@ -330,6 +479,7 @@ export default function SceneBackground() {
       camera.lookAt(0, 0.4, 0);
 
       clockGroup.userData.secondHand.rotation.z = -t * 0.6;
+      clockGroup.userData.secondTail.rotation.z = -t * 0.6;
       clockGroup.userData.minuteHand.rotation.z = -scrollT * Math.PI * 2;
       clockGroup.userData.hourHand.rotation.z = -scrollT * (Math.PI / 6);
       clockGroup.userData.innerRing.rotation.z += dt * 0.06;
