@@ -9,6 +9,7 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const http = require('http');
 const socketIo = require('socket.io');
+const path = require('path');
 
 dotenv.config();
 
@@ -24,6 +25,7 @@ app.use('/api/services',     require('./routes/services'));
 app.use('/api/trades',       require('./routes/trades'));
 app.use('/api/users',        require('./routes/users'));
 app.use('/api/messages',     require('./routes/messages'));  // Added for chat
+app.use('/api/uploads',      express.static(path.join(__dirname, 'uploads')));
 
 // ── Health check ─────────────────────────────────────────────────────────────
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', time: new Date() }));

@@ -8,5 +8,7 @@ const api = axios.create({
 export default api;
 
 export const getMessages = (transactionId) => api.get(`/messages/${transactionId}`);
-export const sendMessage = (transactionId, message) => api.post(`/messages/${transactionId}`, { message });
+export const sendMessage = (transactionId, formData) => api.post(`/messages/${transactionId}`, formData, {
+  headers: { 'Content-Type': 'multipart/form-data' }
+});
 export const markMessagesSeen = (transactionId) => api.post(`/messages/${transactionId}/seen`);

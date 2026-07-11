@@ -37,3 +37,6 @@ lerna-debug.log*
 # OS files
 .DS_Store
 Thumbs.db
+
+# User uploads
+server/uploads/

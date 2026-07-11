@@ -18,8 +18,17 @@ const MessageSchema = new mongoose.Schema({
   },
   message: {
     type: String,
-    required: true,
+    required: false,
     maxlength: 500,
+  },
+  attachmentUrl: {
+    type: String,
+  },
+  attachmentType: {
+    type: String,
+  },
+  attachmentName: {
+    type: String,
   },
   seen: {
     type: Boolean,

@@ -2,8 +2,30 @@ const express = require('express');
 const Message = require('../models/Message');
 const Transaction = require('../models/Transaction');
 const { protect } = require('../middleware/auth');
+const multer = require('multer');
+const fs = require('fs');
+const path = require('path');
 
 const router = express.Router();
+
+// Ensure uploads folder exists
+const uploadsDir = path.join(__dirname, '..', 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+// Multer storage configuration
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, uploadsDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    cb(null, uniqueSuffix + '-' + file.originalname);
+  }
+});
+
+const upload = multer({ storage });
 
 // Get messages for a transaction (only participants can view)
 router.get('/:transactionId', protect, async (req, res) => {
@@ -26,12 +48,15 @@ router.get('/:transactionId', protect, async (req, res) => {
   }
 });
 
-// Send a message (only participants can send)
-router.post('/:transactionId', protect, async (req, res) => {
+// Send a message (can include an optional file attachment)
+router.post('/:transactionId', protect, upload.single('file'), async (req, res) => {
   try {
     const { message } = req.body;
-    if (!message || message.trim() === '') {
-      return res.status(400).json({ message: 'Message cannot be empty' });
+    const file = req.file;
+
+    // Must have either message text or a file attachment
+    if ((!message || message.trim() === '') && !file) {
+      return res.status(400).json({ message: 'Message body or file attachment is required' });
     }
 
     const transaction = await Transaction.findById(req.params.transactionId);
@@ -44,13 +69,26 @@ router.post('/:transactionId', protect, async (req, res) => {
 
     const receiverId = transaction.requester.toString() === userId ? transaction.provider : transaction.requester;
 
-    const newMessage = await Message.create({
+    const messageData = {
       transaction: req.params.transactionId,
       sender: userId,
       receiver: receiverId,
-      message: message.trim(),
-    });
+      message: message ? message.trim() : '',
+    };
 
+    if (file) {
+      messageData.attachmentUrl = `/api/uploads/${file.filename}`;
+      messageData.attachmentName = file.originalname;
+      if (file.mimetype.startsWith('image/')) {
+        messageData.attachmentType = 'image';
+      } else if (file.mimetype === 'application/pdf') {
+        messageData.attachmentType = 'pdf';
+      } else {
+        messageData.attachmentType = 'file';
+      }
+    }
+
+    const newMessage = await Message.create(messageData);
     await newMessage.populate('sender', 'name');
 
     // Emit to Socket.io room for real-time
