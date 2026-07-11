@@ -1,208 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import SceneBackground from './SceneBackground';
-
-/* ── Inline styles as JS objects (mirrors global.css tokens) ── */
-const T = {
-  bg: '#f7f4ef',
-  surface: '#ffffff',
-  surface2: '#f0ece4',
-  border: '#e0d9ce',
-  text: '#1c1a17',
-  muted: '#7a7166',
-  accent: '#c45c1a',
-  accent2: '#e8834a',
-  green: '#1a6645',
-  red: '#9b2226',
-};
+import { T, Reveal, useTilt, CountUp } from '../components/ui';
+// Note: CustomCursor is intentionally NOT imported/mounted here anymore —
+// it's mounted once, globally, in App.jsx so it follows the user across
+// every page instead of just the landing page.
 
 const paperBg = `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c4a882' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`;
 
-/* ─────────────────────────────────────────────
-   Scroll-reveal wrapper — fades + lifts content into place
-   as it enters the viewport. Pure motion, no color/font changes.
-───────────────────────────────────────────── */
-function Reveal({ children, delay = 0, style }) {
-  const ref = useRef(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          obs.unobserve(el);
-        }
-      },
-      { threshold: 0.15 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
-  return (
-    <div
-      ref={ref}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(36px)',
-        transition: `opacity .8s cubic-bezier(.2,.7,.2,1) ${delay}s, transform .8s cubic-bezier(.2,.7,.2,1) ${delay}s`,
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-/* ─────────────────────────────────────────────
-   3D tilt hook — subtle perspective tilt that follows
-   the cursor, released with a spring-back on leave.
-───────────────────────────────────────────── */
-function useTilt(strength = 10) {
-  const ref = useRef(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-
-  const onMouseMove = (e) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5;
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    setTilt({ x: py * -strength, y: px * strength });
-  };
-  const onMouseLeave = () => setTilt({ x: 0, y: 0 });
-
-  return {
-    ref,
-    onMouseMove,
-    onMouseLeave,
-    x: tilt.x,
-    y: tilt.y,
-    style: {
-      transform: `perspective(900px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-      transition: 'transform .25s ease-out',
-      transformStyle: 'preserve-3d',
-    },
-  };
-}
-
-/* ─────────────────────────────────────────────
-   CountUp — animates a number from 0 to its target once
-   it scrolls into view. Parses "2,400+", "4.8★", etc.
-───────────────────────────────────────────── */
-function CountUp({ value }) {
-  const ref = useRef(null);
-  const [display, setDisplay] = useState(value.replace(/[0-9.]/g, (c) => (c === '.' ? '.' : '0')));
-  const match = value.match(/^([^\d]*)([\d,]*\.?\d*)(.*)$/);
-  const prefix = match ? match[1] : '';
-  const numStr = match ? match[2] : '';
-  const suffix = match ? match[3] : '';
-  const target = parseFloat(numStr.replace(/,/g, '')) || 0;
-  const decimals = numStr.includes('.') ? numStr.split('.')[1].length : 0;
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        obs.unobserve(el);
-        const duration = 1400;
-        const start = performance.now();
-        const tick = (now) => {
-          const u = Math.min((now - start) / duration, 1);
-          const eased = 1 - Math.pow(1 - u, 3);
-          const current = target * eased;
-          const formatted = decimals > 0
-            ? current.toFixed(decimals)
-            : Math.round(current).toLocaleString();
-          setDisplay(`${prefix}${formatted}${suffix}`);
-          if (u < 1) requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      },
-      { threshold: 0.4 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-
-  }, []);
-
-  return <span ref={ref}>{display}</span>;
-}
-
-/* ─────────────────────────────────────────────
-   Custom cursor — a small dot with a trailing ring that
-   eases toward the pointer and expands over clickable elements.
-───────────────────────────────────────────── */
-function CustomCursor({ accent }) {
-  const dotRef = useRef(null);
-  const ringRef = useRef(null);
-  const [enabled, setEnabled] = useState(false);
-
-  useEffect(() => {
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    setEnabled(true);
-
-    let mx = window.innerWidth / 2, my = window.innerHeight / 2;
-    let rx = mx, ry = my;
-
-    const onMove = (e) => {
-      mx = e.clientX;
-      my = e.clientY;
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate(${mx}px, ${my}px) translate(-50%,-50%)`;
-      }
-      const target = e.target;
-      const isInteractive = target.closest && target.closest('a, button, .cursor-target');
-      if (ringRef.current) {
-        ringRef.current.style.width = isInteractive ? '46px' : '30px';
-        ringRef.current.style.height = isInteractive ? '46px' : '30px';
-        ringRef.current.style.borderColor = isInteractive ? accent : 'rgba(28,26,23,0.35)';
-        ringRef.current.style.background = isInteractive ? 'rgba(196,92,26,0.08)' : 'transparent';
-      }
-    };
-
-    let raf;
-    const follow = () => {
-      rx += (mx - rx) * 0.18;
-      ry += (my - ry) * 0.18;
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate(${rx}px, ${ry}px) translate(-50%,-50%)`;
-      }
-      raf = requestAnimationFrame(follow);
-    };
-
-    window.addEventListener('mousemove', onMove);
-    follow();
-
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      cancelAnimationFrame(raf);
-    };
-  }, [accent]);
-
-  if (!enabled) return null;
-
-  return (
-    <>
-      <div ref={dotRef} style={{
-        position: 'fixed', top: 0, left: 0, width: 6, height: 6,
-        borderRadius: '50%', background: accent, pointerEvents: 'none',
-        zIndex: 9999, willChange: 'transform',
-      }} />
-      <div ref={ringRef} style={{
-        position: 'fixed', top: 0, left: 0, width: 30, height: 30,
-        borderRadius: '50%', border: '1.5px solid rgba(28,26,23,0.35)',
-        pointerEvents: 'none', zIndex: 9998, willChange: 'transform, width, height',
-        transition: 'width .2s ease, height .2s ease, border-color .2s ease, background .2s ease',
-      }} />
-    </>
-  );
-}
+/* Reveal, useTilt, CountUp, and CustomCursor now live in
+   ../components/ui.jsx and are imported at the top of this file. */
 
 /* ─────────────────────────────────────────────
    Small inline icon set — replaces emoji (which render
@@ -526,8 +333,6 @@ export default function LandingPage() {
           a, button, .cursor-target { cursor: none; }
         }
       `}</style>
-
-        <CustomCursor accent={T.accent} />
 
         {/* ── NAV ── */}
         <header style={{
@@ -926,26 +731,22 @@ export default function LandingPage() {
         </section>
 
         {/* ── CTA ── */}
-        <section id="cta" style={{ background: 'transparent', padding: '7rem 5vw', textAlign: 'center' }}>
-          <Reveal style={{
-            maxWidth: 640, margin: '0 auto', background: 'rgba(240,236,228,0.78)',
-            backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
-            border: `1px solid ${T.border}`, borderRadius: 28, padding: '3rem 2.5rem'
-          }}>
-            <div style={{ fontSize: '3.5rem', marginBottom: '1.25rem' }}>⏱</div>
+        <section id="cta" style={{ background: 'transparent', padding: '8rem 5vw 7rem' }}>
+          <Reveal style={{ maxWidth: 560 }}>
+            <div style={{ fontSize: '3rem', marginBottom: '1.25rem' }}>⏱</div>
             <h2 style={{
               fontFamily: "'Syne',sans-serif",
-              fontSize: 'clamp(2rem,6vw,3.5rem)', fontWeight: 800,
-              letterSpacing: -1.5, lineHeight: 1.1, marginBottom: '1.25rem'
+              fontSize: 'clamp(2.2rem,6vw,3.5rem)', fontWeight: 800,
+              letterSpacing: -1.5, lineHeight: 1.1, marginBottom: '1.25rem', color: T.text,
             }}>
               Your expertise has value.<br />Start trading it today.
             </h2>
-            <p style={{ fontSize: '1.05rem', color: T.muted, marginBottom: '2.5rem', lineHeight: 1.7 }}>
+            <p style={{ fontSize: '1.05rem', color: T.muted, marginBottom: '2.5rem', lineHeight: 1.7, maxWidth: 480 }}>
               Join TimeTrade free. Get 5 Time Credits instantly. Browse skills your community offers,
               or post your own and start earning.
             </p>
             <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              display: 'flex', alignItems: 'center', justifyContent: 'flex-start',
               gap: '1rem', flexWrap: 'wrap'
             }}>
               <Link to="/register" className="btn-primary-cta" style={{

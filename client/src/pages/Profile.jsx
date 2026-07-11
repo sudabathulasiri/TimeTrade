@@ -9,46 +9,49 @@ import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
 import Chat from '../components/Chat';  // Added import for Chat
+import { Reveal, CountUp, HoverGlow, T } from '../components/ui';
 
 function TransactionRow({ tx, userId, onChat, onConfirm }) {
-  const isProvider  = tx.provider?._id === userId;
+  const isProvider = tx.provider?._id === userId;
   const isRequester = tx.requester?._id === userId;
   const counterpart = isProvider ? tx.requester?.name : tx.provider?.name;
-  const sign        = isProvider ? '+' : '−';
-  const signClass   = isProvider ? 'tx-credit' : 'tx-debit';
+  const sign = isProvider ? '+' : '−';
+  const signClass = isProvider ? 'tx-credit' : 'tx-debit';
 
   return (
-    <div className="tx-row">
-      <div className="tx-info">
-        <div className="tx-service">{tx.service?.title || 'Deleted service'}</div>
-        <div className="tx-meta">
-          {isProvider ? `from ${counterpart}` : `to ${counterpart}`} ·{' '}
-          <span className="tx-date">{new Date(tx.createdAt).toLocaleDateString()}</span> ·{' '}
-          <span className={`tx-status ${tx.status}`}>{tx.status}</span>
+    <HoverGlow style={{ borderRadius: 14, marginBottom: '0.6rem' }} glowColor="rgba(196, 92, 26, 0.10)" lift={false}>
+      <div className="tx-row cursor-target">
+        <div className="tx-info">
+          <div className="tx-service">{tx.service?.title || 'Deleted service'}</div>
+          <div className="tx-meta">
+            {isProvider ? `from ${counterpart}` : `to ${counterpart}`} ·{' '}
+            <span className="tx-date">{new Date(tx.createdAt).toLocaleDateString()}</span> ·{' '}
+            <span className={`tx-status ${tx.status}`}>{tx.status}</span>
+          </div>
+        </div>
+        <div className={`tx-amount ${signClass}`}>
+          {sign}{tx.credits} ⏱
+        </div>
+        <div className="tx-actions">
+          {tx.chatEnabled && (
+            <button className="btn-chat cursor-target" onClick={() => onChat(tx)}>💬 Chat</button>
+          )}
+          {tx.status === 'pending' && isRequester && (
+            <button className="btn-confirm cursor-target" onClick={() => onConfirm(tx)}>✅ Confirm</button>
+          )}
         </div>
       </div>
-      <div className={`tx-amount ${signClass}`}>
-        {sign}{tx.credits} ⏱
-      </div>
-      <div className="tx-actions">
-        {tx.chatEnabled && (
-          <button className="btn-chat" onClick={() => onChat(tx)}>💬 Chat</button>
-        )}
-        {tx.status === 'pending' && isRequester && (
-          <button className="btn-confirm" onClick={() => onConfirm(tx)}>✅ Confirm</button>
-        )}
-      </div>
-    </div>
+    </HoverGlow>
   );
 }
 
 export default function Profile() {
   const { user, updateUser } = useAuth();
   const [transactions, setTransactions] = useState([]);
-  const [myServices, setMyServices]     = useState([]);
-  const [editSkills, setEditSkills]     = useState(false);
-  const [skillInput, setSkillInput]     = useState('');
-  const [loading, setLoading]           = useState(true);
+  const [myServices, setMyServices] = useState([]);
+  const [editSkills, setEditSkills] = useState(false);
+  const [skillInput, setSkillInput] = useState('');
+  const [loading, setLoading] = useState(true);
   const [chatTransaction, setChatTransaction] = useState(null);
   const [confirmTx, setConfirmTx] = useState(null);  // For confirm modal
   const [rating, setRating] = useState(5);  // Default rating
@@ -139,121 +142,138 @@ export default function Profile() {
     }
   };
 
-  const earnedCredits  = transactions.filter((t) => t.provider?._id === user?._id).reduce((s, t) => s + t.credits, 0);
-  const spentCredits   = transactions.filter((t) => t.requester?._id === user?._id).reduce((s, t) => s + t.credits, 0);
+  const earnedCredits = transactions.filter((t) => t.provider?._id === user?._id).reduce((s, t) => s + t.credits, 0);
+  const spentCredits = transactions.filter((t) => t.requester?._id === user?._id).reduce((s, t) => s + t.credits, 0);
 
   return (
     <div className="page profile-page">
       {/* Profile header */}
-      <section className="profile-header">
-        <div className="profile-avatar-lg">
-          {user?.name?.[0]?.toUpperCase()}
-        </div>
-        <div className="profile-info">
-          <h1 className="profile-name">{user?.name}</h1>
-          <div className="profile-email">{user?.email}</div>
-          <div className="profile-stats">
-            <div className="pstat">
-              <div className="pstat-num">{user?.timeBalance ?? '—'}</div>
-              <div className="pstat-label">Balance ⏱</div>
-            </div>
-            <div className="pstat">
-              <div className="pstat-num">{earnedCredits}</div>
-              <div className="pstat-label">Earned ⏱</div>
-            </div>
-            <div className="pstat">
-              <div className="pstat-num">{spentCredits}</div>
-              <div className="pstat-label">Spent ⏱</div>
-            </div>
-            <div className="pstat">
-              <div className="pstat-num">{user?.rating > 0 ? user.rating.toFixed(1) : '—'}</div>
-              <div className="pstat-label">Rating ★</div>
+      <Reveal>
+        <section className="profile-header">
+          <div className="profile-avatar-lg">
+            {user?.name?.[0]?.toUpperCase()}
+          </div>
+          <div className="profile-info">
+            <h1 className="profile-name">{user?.name}</h1>
+            <div className="profile-email">{user?.email}</div>
+            <div className="profile-stats">
+              <div className="pstat">
+                <div className="pstat-num">
+                  {user?.timeBalance != null ? <CountUp value={user.timeBalance} /> : '—'}
+                </div>
+                <div className="pstat-label">Balance ⏱</div>
+              </div>
+              <div className="pstat">
+                <div className="pstat-num"><CountUp value={earnedCredits} /></div>
+                <div className="pstat-label">Earned ⏱</div>
+              </div>
+              <div className="pstat">
+                <div className="pstat-num"><CountUp value={spentCredits} /></div>
+                <div className="pstat-label">Spent ⏱</div>
+              </div>
+              <div className="pstat">
+                <div className="pstat-num">
+                  {user?.rating > 0 ? <CountUp value={user.rating.toFixed(1)} /> : '—'}
+                </div>
+                <div className="pstat-label">Rating ★</div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </Reveal>
 
       <div className="profile-body">
         {/* Skills */}
-        <section className="profile-section">
-          <div className="section-header">
-            <h2>My Skills</h2>
-            <button className="btn-ghost btn-sm" onClick={() => setEditSkills(!editSkills)}>
-              {editSkills ? 'Cancel' : 'Edit'}
-            </button>
-          </div>
+        <Reveal delay={0.05}>
+          <section className="profile-section">
+            <div className="section-header">
+              <h2>My Skills</h2>
+              <button className="btn-ghost btn-sm cursor-target" onClick={() => setEditSkills(!editSkills)}>
+                {editSkills ? 'Cancel' : 'Edit'}
+              </button>
+            </div>
 
-          {editSkills ? (
-            <div className="skills-edit">
-              <input
-                type="text"
-                value={skillInput}
-                onChange={(e) => setSkillInput(e.target.value)}
-                placeholder="e.g. Python, Guitar, Cooking, Spanish"
-              />
-              <button className="btn-primary btn-sm" onClick={saveSkills}>Save</button>
-            </div>
-          ) : (
-            <div className="skills-list">
-              {user?.skills?.length > 0
-                ? user.skills.map((s) => <span key={s} className="skill-tag">{s}</span>)
-                : <span className="muted">No skills added yet. Click Edit to add some!</span>
-              }
-            </div>
-          )}
-        </section>
+            {editSkills ? (
+              <div className="skills-edit">
+                <input
+                  type="text"
+                  className="cursor-target"
+                  value={skillInput}
+                  onChange={(e) => setSkillInput(e.target.value)}
+                  placeholder="e.g. Python, Guitar, Cooking, Spanish"
+                />
+                <button className="btn-primary btn-sm cursor-target" onClick={saveSkills}>Save</button>
+              </div>
+            ) : (
+              <div className="skills-list">
+                {user?.skills?.length > 0
+                  ? user.skills.map((s) => <span key={s} className="skill-tag">{s}</span>)
+                  : <span className="muted">No skills added yet. Click Edit to add some!</span>
+                }
+              </div>
+            )}
+          </section>
+        </Reveal>
 
         {/* My Listings */}
-        <section className="profile-section">
-          <h2>My Service Listings</h2>
-          {loading ? <div className="muted">Loading…</div> :
-           myServices.length === 0
-            ? <div className="empty-inline">No listings yet. <a href="/post-service">Offer a skill →</a></div>
-            : myServices.map((svc) => (
-              <div key={svc._id} className="my-service-row">
-                <div>
-                  <div className="msr-title">{svc.title}</div>
-                  <div className="msr-meta">{svc.category} · {svc.completedCount} trade{svc.completedCount !== 1 ? 's' : ''}</div>
-                </div>
-                <div className="msr-credits">{svc.creditsRequired} ⏱</div>
-              </div>
-            ))
-          }
-        </section>
+        <Reveal delay={0.1}>
+          <section className="profile-section">
+            <h2>My Service Listings</h2>
+            {loading ? <div className="muted">Loading…</div> :
+              myServices.length === 0
+                ? <div className="empty-inline">No listings yet. <a href="/post-service">Offer a skill →</a></div>
+                : myServices.map((svc) => (
+                  <HoverGlow key={svc._id} style={{ borderRadius: 14, marginBottom: '0.6rem' }} glowColor="rgba(196, 92, 26, 0.10)" lift={false}>
+                    <div className="my-service-row cursor-target">
+                      <div>
+                        <div className="msr-title">{svc.title}</div>
+                        <div className="msr-meta">{svc.category} · {svc.completedCount} trade{svc.completedCount !== 1 ? 's' : ''}</div>
+                      </div>
+                      <div className="msr-credits">{svc.creditsRequired} ⏱</div>
+                    </div>
+                  </HoverGlow>
+                ))
+            }
+          </section>
+        </Reveal>
 
         {/* Transaction history */}
-        <section className="profile-section">
-          <h2>Transaction History</h2>
-          {loading ? <div className="muted">Loading…</div> :
-           transactions.length === 0
-            ? <div className="empty-inline">No trades yet. Browse the dashboard to find a skill!</div>
-            : transactions.map((tx) => (
-              <TransactionRow key={tx._id} tx={tx} userId={user?._id} onChat={handleChat} onConfirm={handleConfirm} />
-            ))
-          }
-        </section>
+        <Reveal delay={0.15}>
+          <section className="profile-section">
+            <h2>Transaction History</h2>
+            {loading ? <div className="muted">Loading…</div> :
+              transactions.length === 0
+                ? <div className="empty-inline">No trades yet. Browse the dashboard to find a skill!</div>
+                : transactions.map((tx) => (
+                  <TransactionRow key={tx._id} tx={tx} userId={user?._id} onChat={handleChat} onConfirm={handleConfirm} />
+                ))
+            }
+          </section>
+        </Reveal>
 
         {/* Delete Account */}
-        <section className="profile-section">
-          <div className="delete-account-section">
-            <h2>Danger Zone</h2>
-            <p className="muted">Permanently delete your account and all associated data. This action cannot be undone.</p>
-            <button className="btn-danger" onClick={handleDeleteAccount}>
-              <span className="trash-icon">🗑️</span> Delete Account
-            </button>
-            <p style={{ marginTop: '1rem' }}>
-              <Link to="/forgot-password" style={{ color: '#c45c1a', fontWeight: '600' }}>
-                Forgot Password?
-              </Link>
-            </p>
-          </div>
-        </section>
+        <Reveal delay={0.2}>
+          <section className="profile-section">
+            <div className="delete-account-section">
+              <h2>Danger Zone</h2>
+              <p className="muted">Permanently delete your account and all associated data. This action cannot be undone.</p>
+              <button className="btn-danger cursor-target" onClick={handleDeleteAccount}>
+                <span className="trash-icon">🗑️</span> Delete Account
+              </button>
+              <p style={{ marginTop: '1rem' }}>
+                <Link to="/forgot-password" style={{ color: '#c45c1a', fontWeight: '600' }}>
+                  Forgot Password?
+                </Link>
+              </p>
+            </div>
+          </section>
+        </Reveal>
       </div>
 
       {confirmTx && (
         <div className="modal-overlay" onClick={() => setConfirmTx(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setConfirmTx(null)} aria-label="Close">✕</button>
+            <button className="modal-close cursor-target" onClick={() => setConfirmTx(null)} aria-label="Close">✕</button>
 
             <div className="modal-header">
               <div className="modal-icon">⭐</div>
@@ -276,7 +296,7 @@ export default function Profile() {
                   <button
                     key={value}
                     type="button"
-                    className={`star-btn ${rating >= value ? 'star-btn--active' : ''}`}
+                    className={`star-btn cursor-target ${rating >= value ? 'star-btn--active' : ''}`}
                     onClick={() => setRating(value)}
                   >
                     ★
@@ -286,8 +306,8 @@ export default function Profile() {
             </div>
 
             <div className="modal-actions">
-              <button className="btn-ghost" onClick={() => setConfirmTx(null)}>Cancel</button>
-              <button className="btn-primary" onClick={submitConfirmation}>Confirm & Rate</button>
+              <button className="btn-ghost cursor-target" onClick={() => setConfirmTx(null)}>Cancel</button>
+              <button className="btn-primary cursor-target" onClick={submitConfirmation}>Confirm & Rate</button>
             </div>
           </div>
         </div>
@@ -296,7 +316,7 @@ export default function Profile() {
       {chatTransaction && (
         <div className="modal-overlay" onClick={closeChat}>
           <div className="modal chat-modal" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={closeChat} aria-label="Close">✕</button>
+            <button className="modal-close cursor-target" onClick={closeChat} aria-label="Close">✕</button>
             <div className="modal-header">
               <h2 className="modal-title">Chat for {chatTransaction.service?.title}</h2>
               <p className="modal-subtitle">With {chatTransaction.requester?._id === user?._id ? chatTransaction.provider?.name : chatTransaction.requester?.name}</p>

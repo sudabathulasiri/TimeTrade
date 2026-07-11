@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
 import Chat from '../components/Chat';
+import { Reveal, HoverGlow } from '../components/ui';
 
 export default function ChatPage() {
   const { user } = useAuth();
@@ -80,7 +81,7 @@ export default function ChatPage() {
   };
 
 
-  const renderConversationItem = (tx) => {
+  const renderConversationItem = (tx, idx) => {
     const isProvider = tx.provider?._id === user?._id;
     const counterpart = isProvider ? tx.requester?.name : tx.provider?.name;
     const statusLabel = tx.status === 'pending' ? 'Pending' : tx.status === 'completed' ? 'Completed' : 'Cancelled';
@@ -91,39 +92,45 @@ export default function ChatPage() {
     const isUnread = lastMsg ? new Date(lastMsg.timestamp).getTime() > getLastSeen(tx._id) : false;
 
     return (
-      <button
-        key={tx._id}
-        className={`chat-item ${selectedTx?._id === tx._id ? 'chat-item--active' : ''}`}
-        onClick={() => selectConversation(tx)}
-      >
-        <div className="chat-item-top">
-          <div className="chat-item-title">{tx.service?.title || 'Trade'}</div>
-          {isUnread && <span className="chat-unread-badge">●</span>}
-        </div>
-        <div className="chat-item-meta">
-          <span>{counterpart}</span>
-          <span className={`chat-status chat-status--${tx.status}`}>{statusLabel}</span>
-        </div>
-        <div className="chat-item-preview">{lastText}</div>
-        <div className="chat-item-time">{lastTime}</div>
-      </button>
+      <Reveal key={tx._id} delay={Math.min(idx, 8) * 0.04}>
+        <HoverGlow style={{ borderRadius: 14 }} glowColor="rgba(196, 92, 26, 0.10)" lift={false}>
+          <button
+            className={`chat-item cursor-target ${selectedTx?._id === tx._id ? 'chat-item--active' : ''}`}
+            onClick={() => selectConversation(tx)}
+            style={{ width: '100%', border: 'none', background: 'transparent' }}
+          >
+            <div className="chat-item-top">
+              <div className="chat-item-title">{tx.service?.title || 'Trade'}</div>
+              {isUnread && <span className="chat-unread-badge">●</span>}
+            </div>
+            <div className="chat-item-meta">
+              <span>{counterpart}</span>
+              <span className={`chat-status chat-status--${tx.status}`}>{statusLabel}</span>
+            </div>
+            <div className="chat-item-preview">{lastText}</div>
+            <div className="chat-item-time">{lastTime}</div>
+          </button>
+        </HoverGlow>
+      </Reveal>
     );
   };
 
   return (
     <div className="page chat-page">
-      <section className="chat-header">
-        <div className="chat-header-main">
-          <h1>Messages</h1>
-          <p className="chat-subtitle">Pick a trade to chat with the other user.</p>
-        </div>
-        <div className="chat-header-actions">
-          <button className="btn-ghost" onClick={() => setSidebarOpen(!sidebarOpen)}>
-            {sidebarOpen ? 'Hide' : 'Show'} conversations
-          </button>
-          <div className="chat-unread">Unread: {unreadCount}</div>
-        </div>
-      </section>
+      <Reveal>
+        <section className="chat-header">
+          <div className="chat-header-main">
+            <h1>Messages</h1>
+            <p className="chat-subtitle">Pick a trade to chat with the other user.</p>
+          </div>
+          <div className="chat-header-actions">
+            <button className="btn-ghost cursor-target" onClick={() => setSidebarOpen(!sidebarOpen)}>
+              {sidebarOpen ? 'Hide' : 'Show'} conversations
+            </button>
+            <div className="chat-unread">Unread: {unreadCount}</div>
+          </div>
+        </section>
+      </Reveal>
 
       <div className="chat-layout">
         <aside className={`chat-sidebar ${sidebarOpen ? '' : 'chat-sidebar--hidden'}`}>

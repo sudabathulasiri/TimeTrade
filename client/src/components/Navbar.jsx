@@ -37,7 +37,7 @@ export default function Navbar() {
     <nav className="navbar">
       <div className="navbar-inner">
         {/* Brand */}
-        <Link to="/" className="brand">
+        <Link to="/" className="brand cursor-target">
           <span className="brand-icon">⏱</span>
           <span className="brand-name">TimeTrade</span>
         </Link>
@@ -45,16 +45,16 @@ export default function Navbar() {
         {/* Desktop nav */}
         {user && (
           <div className="nav-links">
-            <NavLink to="/dashboard" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
+            <NavLink to="/dashboard" className={({ isActive }) => isActive ? 'nav-link active cursor-target' : 'nav-link cursor-target'}>
               Dashboard
             </NavLink>
-            <NavLink to="/post-service" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
+            <NavLink to="/post-service" className={({ isActive }) => isActive ? 'nav-link active cursor-target' : 'nav-link cursor-target'}>
               + Offer Skill
             </NavLink>
-            <NavLink to="/profile" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
+            <NavLink to="/profile" className={({ isActive }) => isActive ? 'nav-link active cursor-target' : 'nav-link cursor-target'}>
               Profile
             </NavLink>
-            <NavLink to="/chat" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
+            <NavLink to="/chat" className={({ isActive }) => isActive ? 'nav-link active cursor-target' : 'nav-link cursor-target'}>
               Messages{unread > 0 ? ` (${unread})` : ''}
             </NavLink>
           </div>
@@ -64,25 +64,37 @@ export default function Navbar() {
           {user ? (
             <>
               {/* Time Credit balance badge */}
-              <div className="balance-badge" title="Your Time Credits">
+              <div
+                className="balance-badge cursor-target"
+                title="Your Time Credits"
+                style={{ transition: 'transform .2s ease, box-shadow .2s ease' }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                  e.currentTarget.style.boxShadow = '0 8px 20px rgba(196, 92, 26, 0.18)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '';
+                }}
+              >
                 <span className="balance-icon">⏱</span>
                 <span className="balance-amount">{user.timeBalance}</span>
                 <span className="balance-label">credits</span>
               </div>
 
-              <button className="btn-ghost" onClick={handleLogout}>
+              <button className="btn-ghost cursor-target" onClick={handleLogout}>
                 Logout
               </button>
             </>
           ) : (
             <div className="auth-links">
-              <Link to="/login" className="btn-ghost">Login</Link>
-              <Link to="/register" className="btn-primary">Join Free</Link>
+              <Link to="/login" className="btn-ghost cursor-target">Login</Link>
+              <Link to="/register" className="btn-primary cursor-target">Join Free</Link>
             </div>
           )}
 
           {/* Mobile hamburger */}
-          <button className="hamburger" onClick={() => setMenuOpen(!menuOpen)}>
+          <button className="hamburger cursor-target" onClick={() => setMenuOpen(!menuOpen)}>
             <span /><span /><span />
           </button>
         </div>
@@ -91,14 +103,14 @@ export default function Navbar() {
       {/* Mobile menu */}
       {menuOpen && user && (
         <div className="mobile-menu">
-          <NavLink to="/dashboard" onClick={() => setMenuOpen(false)}>Dashboard</NavLink>
-          <NavLink to="/post-service" onClick={() => setMenuOpen(false)}>+ Offer Skill</NavLink>
-          <NavLink to="/profile" onClick={() => setMenuOpen(false)}>Profile</NavLink>
-          <NavLink to="/chat" onClick={() => setMenuOpen(false)}>Messages</NavLink>
+          <NavLink to="/dashboard" className="cursor-target" onClick={() => setMenuOpen(false)}>Dashboard</NavLink>
+          <NavLink to="/post-service" className="cursor-target" onClick={() => setMenuOpen(false)}>+ Offer Skill</NavLink>
+          <NavLink to="/profile" className="cursor-target" onClick={() => setMenuOpen(false)}>Profile</NavLink>
+          <NavLink to="/chat" className="cursor-target" onClick={() => setMenuOpen(false)}>Messages</NavLink>
           <div className="mobile-balance">
             ⏱ {user.timeBalance} credits
           </div>
-          <button onClick={handleLogout}>Logout</button>
+          <button className="cursor-target" onClick={handleLogout}>Logout</button>
         </div>
       )}
     </nav>

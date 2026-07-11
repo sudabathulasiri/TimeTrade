@@ -33,13 +33,13 @@ const TOKENS = [
 ];
 
 const WAYPOINTS = [
-  { id: null, fallbackT: 0, pos: [0, 0.2, 34], fov: 34 },
-  { id: 'how-it-works', fallbackT: 0.16, pos: [13, 3, 17], fov: 42 },
-  { id: 'credits', fallbackT: 0.34, pos: [5, -1.5, 10], fov: 46 },
-  { id: 'categories', fallbackT: 0.53, pos: [-14, 4, 19], fov: 42 },
-  { id: 'stats', fallbackT: 0.7, pos: [0, 12, 36], fov: 32 },
-  { id: 'testimonials', fallbackT: 0.86, pos: [-6, -2, 18], fov: 40 },
-  { id: 'cta', fallbackT: 1, pos: [0, 0.6, 21], fov: 40 },
+  { id: null, fallbackT: 0, pos: [0, 0.2, 34], fov: 34, offsetX: 8.5 },
+  { id: 'how-it-works', fallbackT: 0.16, pos: [13, 3, 17], fov: 42, offsetX: 0 },
+  { id: 'credits', fallbackT: 0.34, pos: [5, -1.5, 10], fov: 46, offsetX: 0 },
+  { id: 'categories', fallbackT: 0.53, pos: [-14, 4, 19], fov: 42, offsetX: 0 },
+  { id: 'stats', fallbackT: 0.7, pos: [0, 12, 36], fov: 32, offsetX: 0 },
+  { id: 'testimonials', fallbackT: 0.86, pos: [-6, -2, 18], fov: 40, offsetX: 0 },
+  { id: 'cta', fallbackT: 1, pos: [0, 0.4, 34], fov: 34, offsetX: 8.5 },
 ];
 
 function makeTokenSprite(label) {
@@ -190,6 +190,7 @@ function sampleWaypoints(waypoints, t) {
   return {
     pos: lerpVec(a.pos, b.pos, u),
     fov: a.fov + (b.fov - a.fov) * u,
+    offsetX: a.offsetX + (b.offsetX - a.offsetX) * u,
   };
 }
 
@@ -312,13 +313,10 @@ export default function SceneBackground() {
       smoothed.pos = lerpVec(smoothed.pos, sample.pos, 0.025);
       smoothed.fov += (sample.fov - smoothed.fov) * 0.025;
 
-      // Slide the clock in from the right edge at the very top of the page,
-      // easing it into the center by the time "How it works" is reached —
-      // after that it stays centered and the normal waypoint camera work takes over.
-      const howT = waypoints.find((w) => w.id === 'how-it-works')?.t ?? 0.16;
-      const slideU = easeInOutCubic(Math.min(Math.max(scrollT / howT, 0), 1));
-      const targetOffsetX = 8.5 * (1 - slideU);
-      smoothed.offsetX += (targetOffsetX - smoothed.offsetX) * 0.06;
+      // The clock starts offset to the right in the hero, slides to center
+      // through the middle sections, then eases back out to the side for
+      // the closing CTA — mirroring the hero's composition as a bookend.
+      smoothed.offsetX += (sample.offsetX - smoothed.offsetX) * 0.045;
       clockGroup.position.x = smoothed.offsetX;
       tokenPivots.forEach(({ pivot }) => { pivot.position.x = smoothed.offsetX; });
 

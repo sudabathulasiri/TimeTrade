@@ -38,7 +38,7 @@ const Chat = ({ transactionId, currentUser }) => {
       // Keep the conversation marked as read while open
       localStorage.setItem(`chat:lastSeen:${transactionId}`, new Date().toISOString());
       // Mark on server as seen
-      markMessagesSeen(transactionId).catch(() => {});
+      markMessagesSeen(transactionId).catch(() => { });
     });
 
     socketRef.current.on('typing', () => {
@@ -127,17 +127,25 @@ const Chat = ({ transactionId, currentUser }) => {
   return (
     <div className="chat-container">
       <div className="messages" style={{ flex: 1, overflowY: 'auto', padding: '1rem' }}>
-        {messages.map((msg) => {
+        {messages.map((msg, idx) => {
           const isMe = msg.sender._id === currentUser._id;
           return (
-            <div key={msg._id} className={isMe ? 'message sent' : 'message received'}>
+            <div
+              key={msg._id}
+              className={isMe ? 'message sent' : 'message received'}
+              style={{
+                opacity: 0,
+                animation: 'chatMsgIn .35s cubic-bezier(.2,.7,.2,1) forwards',
+                animationDelay: `${Math.min(idx, 8) * 0.03}s`,
+              }}
+            >
               <div className="message-header">
                 <span className="message-author">{msg.sender.name}</span>
                 <span className="message-ts">{new Date(msg.timestamp).toLocaleTimeString()}</span>
               </div>
               <div className="message-body">
                 {msg.message && <div className="message-text">{msg.message}</div>}
-                
+
                 {msg.attachmentUrl && (
                   <div className="message-attachment" style={{ marginTop: '0.6rem' }}>
                     {msg.attachmentType === 'image' ? (
@@ -146,6 +154,7 @@ const Chat = ({ transactionId, currentUser }) => {
                           src={msg.attachmentUrl}
                           alt={msg.attachmentName}
                           onClick={() => setLightboxImage({ url: msg.attachmentUrl, name: msg.attachmentName })}
+                          className="cursor-target"
                           style={{
                             maxWidth: '260px',
                             maxHeight: '190px',
@@ -162,6 +171,7 @@ const Chat = ({ transactionId, currentUser }) => {
                         <div style={{ display: 'flex', gap: '0.8rem', marginTop: '0.4rem' }}>
                           <button
                             type="button"
+                            className="cursor-target"
                             onClick={() => setLightboxImage({ url: msg.attachmentUrl, name: msg.attachmentName })}
                             style={{ background: 'none', border: 'none', color: '#c45c1a', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline', padding: 0 }}
                           >
@@ -169,6 +179,7 @@ const Chat = ({ transactionId, currentUser }) => {
                           </button>
                           <button
                             type="button"
+                            className="cursor-target"
                             onClick={() => handleDownload(msg.attachmentUrl, msg.attachmentName)}
                             style={{ background: 'none', border: 'none', color: '#c45c1a', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline', padding: 0 }}
                           >
@@ -179,6 +190,7 @@ const Chat = ({ transactionId, currentUser }) => {
                     ) : msg.attachmentType === 'pdf' ? (
                       <button
                         type="button"
+                        className="cursor-target"
                         onClick={() => handleDownload(msg.attachmentUrl, msg.attachmentName)}
                         style={{
                           display: 'inline-flex',
@@ -200,6 +212,7 @@ const Chat = ({ transactionId, currentUser }) => {
                     ) : (
                       <button
                         type="button"
+                        className="cursor-target"
                         onClick={() => handleDownload(msg.attachmentUrl, msg.attachmentName)}
                         style={{
                           display: 'inline-flex',
@@ -242,6 +255,7 @@ const Chat = ({ transactionId, currentUser }) => {
           <span style={{ color: '#1c1a17', fontStyle: 'italic' }}>{selectedFile.name} ({Math.round(selectedFile.size / 1024)} KB)</span>
           <button
             type="button"
+            className="cursor-target"
             onClick={() => setSelectedFile(null)}
             style={{
               marginLeft: 'auto', background: 'none', border: 'none',
@@ -262,6 +276,7 @@ const Chat = ({ transactionId, currentUser }) => {
         />
         <label
           htmlFor="chat-file-input"
+          className="cursor-target"
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             width: 38, height: 38, borderRadius: '50%', background: '#f0ece4',
@@ -276,6 +291,7 @@ const Chat = ({ transactionId, currentUser }) => {
 
         <input
           type="text"
+          className="cursor-target"
           value={newMessage}
           onChange={(e) => handleTyping(e.target.value)}
           placeholder="Type a message..."
@@ -285,13 +301,13 @@ const Chat = ({ transactionId, currentUser }) => {
             outline: 'none'
           }}
         />
-        <button type="submit" style={{
+        <button type="submit" className="cursor-target" style={{
           padding: '0.6rem 1.4rem', borderRadius: 20, background: '#c45c1a',
           color: '#fff', border: 'none', fontWeight: 600, cursor: 'pointer',
           transition: 'background 0.2s'
         }}
-        onMouseEnter={(e) => e.target.style.background = '#b0511a'}
-        onMouseLeave={(e) => e.target.style.background = '#c45c1a'}
+          onMouseEnter={(e) => e.target.style.background = '#b0511a'}
+          onMouseLeave={(e) => e.target.style.background = '#c45c1a'}
         >
           Send
         </button>
@@ -318,12 +334,14 @@ const Chat = ({ transactionId, currentUser }) => {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '2rem'
+            padding: '2rem',
+            animation: 'lightboxFadeIn .2s ease',
           }}
           onClick={() => setLightboxImage(null)}
         >
           <button
             type="button"
+            className="cursor-target"
             onClick={() => setLightboxImage(null)}
             style={{
               position: 'absolute',
@@ -360,6 +378,7 @@ const Chat = ({ transactionId, currentUser }) => {
             <span style={{ color: '#fff', fontWeight: 600, fontSize: '0.95rem' }}>{lightboxImage.name}</span>
             <button
               type="button"
+              className="cursor-target"
               style={{
                 background: '#c45c1a',
                 color: '#fff',
@@ -381,6 +400,17 @@ const Chat = ({ transactionId, currentUser }) => {
           </div>
         </div>
       )}
+
+      <style>{`
+        @keyframes chatMsgIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes lightboxFadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+      `}</style>
     </div>
   );
 };

@@ -11,6 +11,7 @@ import ResetPassword from './pages/ResetPassword';
 import ForgotPassword from './pages/ForgotPassword';
 import LandingPage from './pages/LandingPage';
 import { Login, Register } from './pages/Auth';
+import { CustomCursor } from './components/ui';
 import './styles/global.css';
 
 /* Guard – redirects to /login if not authenticated */
@@ -31,15 +32,15 @@ function AppRoutes() {
       <main>
         <Routes>
           <Route path="/" element={<LandingPage />} />
-          <Route path="/login"    element={<Login />} />
+          <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/signup"   element={<Navigate to="/register" replace />} />
+          <Route path="/signup" element={<Navigate to="/register" replace />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password/:token" element={<ResetPassword />} />
-          <Route path="/dashboard"    element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+          <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
           <Route path="/post-service" element={<PrivateRoute><PostService /></PrivateRoute>} />
-          <Route path="/profile"      element={<PrivateRoute><Profile /></PrivateRoute>} />
-          <Route path="/chat"         element={<PrivateRoute><ChatPage /></PrivateRoute>} />
+          <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
+          <Route path="/chat" element={<PrivateRoute><ChatPage /></PrivateRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
@@ -52,6 +53,9 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        {/* Mounted once here so the custom cursor follows the user across
+            every page (landing, auth, dashboard, profile, etc). */}
+        <CustomCursor />
         <AppRoutes />
       </BrowserRouter>
     </AuthProvider>

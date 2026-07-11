@@ -54,7 +54,7 @@ export default function TradeModal({ service, onClose, onSuccess }) {
     return (
       <div className="modal-overlay" onClick={onClose}>
         <div className="modal chat-modal" onClick={(e) => e.stopPropagation()}>
-          <button className="modal-close" onClick={onClose} aria-label="Close">✕</button>
+          <button className="modal-close cursor-target" onClick={onClose} aria-label="Close">✕</button>
           <div className="modal-header">
             <h2 className="modal-title">Chat with {transaction.provider.name}</h2>
             <p className="modal-subtitle">Coordinate your trade</p>
@@ -68,7 +68,7 @@ export default function TradeModal({ service, onClose, onSuccess }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close">✕</button>
+        <button className="modal-close cursor-target" onClick={onClose} aria-label="Close">✕</button>
 
         <div className="modal-header">
           <div className="modal-icon">⏱</div>
@@ -117,6 +117,7 @@ export default function TradeModal({ service, onClose, onSuccess }) {
           <label htmlFor="trade-msg">Message to provider (optional)</label>
           <textarea
             id="trade-msg"
+            className="cursor-target"
             rows={3}
             placeholder="When are you available? Any specifics?"
             value={message}
@@ -126,9 +127,9 @@ export default function TradeModal({ service, onClose, onSuccess }) {
         </div>
 
         <div className="modal-actions">
-          <button className="btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn-ghost cursor-target" onClick={onClose}>Cancel</button>
           <button
-            className="btn-primary btn-lg"
+            className="btn-primary btn-lg cursor-target"
             onClick={handleTrade}
             disabled={!canAfford || loading}
           >

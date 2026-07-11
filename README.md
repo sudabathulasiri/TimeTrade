@@ -5,6 +5,29 @@
 
 ---
 
+## 🎨 Interactive 3D & Design Experience
+
+TimeTrade features a highly interactive, custom-designed frontend that brings the time-bartering concept to life:
+
+* **Stopwatch 3D Environment Background:** A pocket stopwatch modeled using Three.js physical materials (brass casing, cream watchface, rotating mechanical hands) that tracks your scroll position. It offsets automatically to frame page headers and slides to the side during CTAs.
+* **Shared UI Kit (`client/src/components/ui.jsx`):**
+  * `CustomCursor`: A floating dot with a trailing ring that lag-eases toward the mouse and expands over clickable targets.
+  * `Reveal`: An Intersection Observer wrapper that fades and lifts panels cleanly into position as they scroll into view.
+  * `useTilt`: A mouse-tracking hook that applies dynamic 3D rotation to service cards and testimonials on hover.
+  * `CountUp`: Ticks numbers up from 0 to their actual value once visible.
+  * `HoverGlow`: Applies dynamic warm borders and lift shadows on mouse-over.
+
+---
+
+## 💬 File Attachments & Messaging
+
+Chat threads support rich communications beyond text:
+* **Attachments:** Attach images, PDFs, or documents directly in conversation logs using a paperclip (`📎`) selector.
+* **Blob Downloads:** A custom download wrapper fetches attachments as binary Blobs and saves them locally, avoiding proxy/origin browser blockages.
+* **Lightbox Zoom:** Fullscreen blur overlays allow clicking images to zoom, view file metadata, and download them.
+
+---
+
 ## 📐 Directory Structure
 
 ```
@@ -14,49 +37,34 @@ timetrade/
 │   │   ├── User.js             # User schema (balance starts at 5 credits)
 │   │   ├── Service.js          # Skill/service listing schema
 │   │   ├── Transaction.js      # Immutable trade audit log
-│   │   └── Message.js          # Chat messages for transactions
+│   │   └── Message.js          # Chat messages (text or uploads with attachmentUrl/Name/Type)
 │   ├── routes/
 │   │   ├── auth.js             # POST /register, POST /login, GET /me
 │   │   ├── services.js         # CRUD for service listings
 │   │   ├── trades.js           # Atomic credit transfer + history
 │   │   ├── users.js            # Public profiles, skill updates
-│   │   └── messages.js         # Chat messages for trades
-│   ├── middleware/
-│   │   └── auth.js             # JWT verification middleware
-│   ├── utils/
-│   │   └── email.js            # Email utilities
-│   ├── server.js               # Express entry point
-│   ├── .env.example            # Environment variable template
+│   │   └── messages.js         # Chat messages + Multer attachment upload handler
+│   ├── uploads/                # Stores uploaded images, PDFs, and files
+│   ├── server.js               # Serves API routes + static uploads under /api/uploads
 │   └── package.json
 │
 └── client/                     # React 18 frontend
-    ├── public/
-    │   └── index.html
     └── src/
         ├── components/
-        │   ├── Navbar.jsx      # Sticky nav with live credit balance
-        │   ├── ServiceCard.jsx # Individual service listing card
-        │   ├── TradeModal.jsx  # Credit transfer confirmation dialog
-        │   └── Chat.jsx        # Chat component for messaging
-        ├── context/
-        │   └── AuthContext.jsx # Global user state + balance via Context API
+        │   ├── ui.jsx          # Shared UI primitives (cursor, tilt, countup, glow)
+        │   ├── Navbar.jsx      # Header nav bar with credit ticker
+        │   ├── ServiceCard.jsx # Service listing card with spring 3D tilt
+        │   ├── TradeModal.jsx  # Booking confirmation dialog
+        │   └── Chat.jsx        # Messages panel with lightbox and attachment capabilities
         ├── pages/
-        │   ├── LandingPage.jsx # Welcome page
-        │   ├── Auth.jsx        # Login + Register pages
-        │   ├── Dashboard.jsx   # Services feed + balance hero
-        │   ├── Profile.jsx     # Skills, listings, transaction history
-        │   ├── PostService.jsx # Form to offer a new skill
-        │   ├── Chat.jsx        # Chat page for conversations
-        │   ├── ForgotPassword.jsx # Password reset request
-        │   ├── ResetPassword.jsx # Password reset form
-        │   └── hello.jsx       # Test/hello page
-        ├── utils/
-        │   └── api.js          # Axios instance (baseURL + auth header)
-        ├── styles/
-        │   └── global.css      # Full design system (industrial-warm aesthetic)
-        ├── App.jsx             # Router + PrivateRoute guard
-        ├── index.js
-        └── package.json
+        │   ├── LandingPage.jsx # Welcome page with dynamic 3D clock parallax
+        │   ├── Dashboard.jsx   # Services feed with scroll reveals and counter badges
+        │   ├── Profile.jsx     # Skills management + transactions history
+        │   ├── PostService.jsx # Form to publish a service listing
+        │   ├── Chat.jsx        # Outer conversations sidebar
+        │   └── SceneBackground.jsx # WebGL canvas, UnrealBloomPass, and scroll waypoints
+        └── utils/
+            └── api.js          # Axios config (multipart/form-data handler for FormData)
 ```
 
 ---
@@ -73,7 +81,7 @@ timetrade/
 ### 1. Clone & install dependencies
 
 ```bash
-git clone https://github.com/yourname/timetrade.git
+git clone https://github.com/sudabathulasiri/TimeTrade.git
 cd timetrade
 
 # Install server dependencies
@@ -108,7 +116,6 @@ JWT_SECRET=your_super_secret_key_here
 ```bash
 cd server
 npm run dev       # uses nodemon for hot reload
-# or: npm start
 ```
 
 **Terminal 2 — Frontend:**
@@ -131,7 +138,7 @@ npm start         # opens http://localhost:3000
 
 **Core rule:** `1 credit = 1 hour of skilled work`
 
-The credit transfer is **atomic** — using MongoDB sessions, both the deduction and addition happen in a single transaction. If anything fails mid-transfer, the entire operation rolls back. No credits are ever lost.
+The credit transfer is **atomic** — using MongoDB sessions, both the deduction and addition happen in a single transaction. If anything fails mid-transfer, the entire transaction rolls back.
 
 ---
 
@@ -157,14 +164,13 @@ The credit transfer is **atomic** — using MongoDB sessions, both the deduction
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET`  | `/api/messages/:transactionId` | Get messages for a transaction (participants only) |
-| `POST` | `/api/messages/:transactionId` | Send a message in a transaction (participants only) |
+| `POST` | `/api/messages/:transactionId` | Send message (accepts text message and file upload as `multipart/form-data`) |
+| `POST` | `/api/messages/:transactionId/seen` | Mark thread messages as read |
 
-### Users
+### Static Uploads
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET`  | `/api/users/:id` | Public profile |
-| `PATCH`| `/api/users/me` | Update own profile (name, skills, bio) |
-| `GET`  | `/api/users/:id/services` | Services offered by a user |
+| `GET`  | `/api/uploads/:filename` | Fetch or download uploaded image, PDF, or file |
 
 ---
 
@@ -180,39 +186,29 @@ session.startTransaction();
 await session.commitTransaction(); // or abortTransaction() on error
 ```
 
-This prevents race conditions where two simultaneous trades could over-draw a user's balance.
-
 ### Time Balance Default (User.js)
 ```js
 timeBalance: { type: Number, default: 5, min: 0 }
 ```
-Every new user starts with 5 credits so they can immediately experience the platform without needing to post a service first.
+Every new user starts with 5 credits so they can immediately experience the platform.
 
 ### Immutable Transactions (Transaction.js)
-The `Transaction` collection is an append-only audit log. Completed transactions are never modified or deleted — ratings are added but balances are never recalculated from this log (balances live on the User document and are updated atomically during trades).
+The `Transaction` collection is an append-only audit log. Completed transactions are never modified or deleted.
 
 ---
 
-## 🛠️ Production Deployment
+## 🛠️ Production Build
 
 1. **Build the React frontend:**
    ```bash
    cd client && npm run build
    ```
 
-2. **Serve the build from Express** (add to `server.js`):
+2. **Serve static files from Express** (configured in `server.js`):
    ```js
    const path = require('path');
    app.use(express.static(path.join(__dirname, '../client/build')));
    app.get('*', (req, res) => res.sendFile(path.join(__dirname, '../client/build/index.html')));
-   ```
-
-3. **Set production env vars:**
-   ```
-   NODE_ENV=production
-   MONGO_URI=mongodb+srv://...  (MongoDB Atlas)
-   JWT_SECRET=<long random string>
-   CLIENT_URL=https://your-domain.com
    ```
 
 ---
@@ -221,12 +217,12 @@ The `Transaction` collection is an append-only audit log. Completed transactions
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | React 18, React Router 6, Axios, react-hot-toast |
-| Styling | Custom CSS design system (no Tailwind dependency in source) |
-| Backend | Node.js, Express 4 |
+| Frontend | React 18, React Router 6, Axios, Three.js, react-hot-toast |
+| Styling | Custom CSS design system (warm industrial paper theme) |
+| Backend | Node.js, Express 4, Multer (file uploads) |
 | Database | MongoDB with Mongoose 8 |
 | Auth | JWT (jsonwebtoken) + bcryptjs |
-| State | React Context API + hooks |
+| Socket | Socket.io (real-time chat + typing sync) |
 
 ---
 
